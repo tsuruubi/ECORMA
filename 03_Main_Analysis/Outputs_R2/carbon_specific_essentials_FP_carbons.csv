@@ -1,0 +1,73 @@
+Abb,reaction_id,n_models,frac_with_gene,equation
+Arg,SGSAD,38,0.9736842105263158,h2o_c + nad_c + sucgsa_c --> 2.0 h_c + nadh_c + sucglu_c
+Arg,ARGDC,53,1,arg__L_c + h_c --> agm_c + co2_c
+Arg,AST,38,1,arg__L_c + succoa_c --> coa_c + h_c + sucarg_c
+Arg,CITL,37,1,cit_c --> ac_c + oaa_c
+Arg,GLXCL,35,1,2.0 glx_c + h_c --> 2h3oppan_c + co2_c
+Arg,ICL,37,1,icit_c --> glx_c + succ_c
+Arg,PPCK,68,1,atp_c + oaa_c --> adp_c + co2_c + pep_c
+Arg,SADH,38,1,2.0 h2o_c + 2.0 h_c + sucarg_c --> co2_c + 2.0 nh4_c + sucorn_c
+Arg,SGDS,38,1,h2o_c + sucglu_c --> glu__L_c + succ_c
+Arg,SOTA,38,1,akg_c + sucorn_c --> glu__L_c + sucgsa_c
+Cit,CITL,37,1,cit_c --> ac_c + oaa_c
+Cit,CITt7pp,52,1,cit_p + succ_c --> cit_c + succ_p
+Cit,CITtex,70,1,cit_e <=> cit_p
+Cit,PPCK,68,1,atp_c + oaa_c --> adp_c + co2_c + pep_c
+Cit,SUCCtex,36,1,succ_e <=> succ_p
+Glu,CITL,37,1,cit_c --> ac_c + oaa_c
+Glu,PPCK,68,1,atp_c + oaa_c --> adp_c + co2_c + pep_c
+Glu,SUCCtex,59,1,succ_e <=> succ_p
+Gly,F6PA,69,1,f6p_c <=> dha_c + g3p_c
+Gly,GLYCDx,69,1,glyc_c + nad_c --> dha_c + h_c + nadh_c
+Gly,PFL,37,1,coa_c + pyr_c --> accoa_c + for_c
+Gly,PPC,37,1,co2_c + h2o_c + pep_c --> h_c + oaa_c + pi_c
+Lys,DAPAT,64,0,15dap_c + akg_c --> glu__L_c + h2o_c + h_c + pprdn_c
+Lys,GCDH,66,0,glutcoa_c <=> b2coa_c + co2_c + h_c
+Lys,APTNAT,64,1,5aptn_c + akg_c <=> glu__L_c + oxptn_c
+Lys,ECOAH1,60,1,3hbcoa_c <=> b2coa_c + h2o_c
+Lys,GLCOAS,64,1,atp_c + coa_c + glutar_c --> adp_c + glutcoa_c + pi_c
+Lys,ICL,69,1,icit_c --> glx_c + succ_c
+Lys,LYSDC,64,1,h_c + lys__L_c --> 15dap_c + co2_c
+Lys,LYSt5r,69,1,lys__L_e <=> lys__L_c
+Lys,MALS,69,1,accoa_c + glx_c + h2o_c --> coa_c + h_c + mal__L_c
+Lys,OXPTNDH,64,1,h2o_c + nad_c + oxptn_c <=> glutar_c + 2.0 h_c + nadh_c
+Lys,PPCK,68,1,atp_c + oaa_c --> adp_c + co2_c + pep_c
+Lys,PPRDNDH,64,1,2.0 h2o_c + nad_c + pprdn_c --> 5aptn_c + h_c + nadh_c
+Melib,GALKr,70,1,atp_c + gal_c <=> adp_c + gal1p_c + h_c
+Melib,GALS3,70,1,h2o_c + melib_c --> gal_c + glc__D_c
+Melib,MELIBt2pp,46,1,h_p + melib_p --> h_c + melib_c
+Melib,MELIBtex,46,1,melib_e <=> melib_p
+Melib,PGMT,69,1,g1p_c <=> g6p_c
+Melib,UDPG4E,70,1,udpg_c <=> udpgal_c
+Melib,UGLT,70,1,gal1p_c + udpg_c <=> g1p_c + udpgal_c
+Pro,CITL,38,1,cit_c --> ac_c + oaa_c
+Pro,P5CD,70,1,1pyr5c_c + 2.0 h2o_c + nad_c --> glu__L_c + h_c + nadh_c
+Pro,PPCK,68,1,atp_c + oaa_c --> adp_c + co2_c + pep_c
+Pro,PROD2,69,1,fad_c + pro__L_c --> 1pyr5c_c + fadh2_c + h_c
+Pro,PROt4pp,65,1,na1_p + pro__L_p --> na1_c + pro__L_c
+Pro,PROtex,67,1,pro__L_e <=> pro__L_p
+Rmn,RMNtpp,68,0.9852941176470589,h_p + rmn_p --> h_c + rmn_c
+Rmn,RMPA,70,0.9857142857142858,rml1p_c <=> dhap_c + lald__L_c
+Rmn,LCADi,50,1,h2o_c + lald__L_c + nad_c --> 2.0 h_c + lac__L_c + nadh_c
+Rmn,RMI,70,1,rmn_c <=> rml_c
+Rmn,RMK,70,1,atp_c + rml_c --> adp_c + h_c + rml1p_c
+Rmn,RMNtex,68,1,rmn_e <=> rmn_p
+Ser,ICL,67,1,icit_c --> glx_c + succ_c
+Ser,MALS,67,1,accoa_c + glx_c + h2o_c --> coa_c + h_c + mal__L_c
+Ser,NDPK2,68,1,atp_c + udp_c <=> adp_c + utp_c
+Ser,NDPK3,68,1,atp_c + cdp_c <=> adp_c + ctp_c
+Ser,PIt2rpp,39,1,h_p + pi_p --> h_c + pi_c
+Ser,PItex,39,1,pi_e <=> pi_p
+Ser,SERt4pp,36,1,na1_p + ser__L_p --> na1_c + ser__L_c
+Ser,SERtex,69,1,ser__L_e <=> ser__L_p
+Thr,GLYCL,69,1,gly_c + nad_c + thf_c --> co2_c + mlthf_c + nadh_c + nh4_c
+Thr,ICL,68,1,icit_c --> glx_c + succ_c
+Thr,MALS,68,1,accoa_c + glx_c + h2o_c --> coa_c + h_c + mal__L_c
+Thr,NDPK2,68,1,atp_c + udp_c <=> adp_c + utp_c
+Thr,NDPK3,68,1,atp_c + cdp_c <=> adp_c + ctp_c
+Thr,PIt2rpp,39,1,h_p + pi_p --> h_c + pi_c
+Thr,PItex,39,1,pi_e <=> pi_p
+Thr,THRt4pp,36,1,na1_p + thr__L_p --> na1_c + thr__L_c
+Thr,THRtex,69,1,thr__L_e <=> thr__L_p
+Xyl,XYLI1,70,1,xyl__D_c <=> xylu__D_c
+Xyl,XYLK,70,1,atp_c + xylu__D_c --> adp_c + h_c + xu5p__D_c
