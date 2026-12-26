@@ -1,0 +1,34 @@
+species,carbon,n_essential_reactions
+ECOR31,Acetate,227
+ECOR31,Alanine,221
+ECOR31,Arabinose,229
+ECOR31,Arginine,227
+ECOR31,Aspartate,225
+ECOR31,Citrate,230
+ECOR31,Fructose,227
+ECOR31,Fumarate,226
+ECOR31,Galactose,232
+ECOR31,GlcNAc,228
+ECOR31,Gluconate,229
+ECOR31,Glucose,228
+ECOR31,Glutamate,228
+ECOR31,Glycerol,228
+ECOR31,Lactose,233
+ECOR31,Lysine,235
+ECOR31,Malic acid,226
+ECOR31,Maltose,228
+ECOR31,Mannitol,227
+ECOR31,Mannose,228
+ECOR31,Melibiose,235
+ECOR31,Proline,230
+ECOR31,Pyruvate,234
+ECOR31,Rhamnose,229
+ECOR31,Ribose,226
+ECOR31,Serine,223
+ECOR31,Sorbitol,227
+ECOR31,Succinate,224
+ECOR31,Sucrose,227
+ECOR31,Threonine,228
+ECOR31,Trehalose,228
+ECOR31,Xylose,228
+ECOR31,lactic acid,230

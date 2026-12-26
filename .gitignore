@@ -1,4 +1,24 @@
+# --- 既存の記述 ---
 00_Format_Raw_OD/
 .*
 !.gitignore
 !.gitattributes
+
+# --- ここから追記 ---
+# 1. 一旦すべてを除外
+*
+
+# 2. 既存の許可ルールを再適用（* で上書きされるのを防ぐため）
+!.gitignore
+!.gitattributes
+
+# 3. 目的のフォルダまでの経路を1階層ずつ許可
+!03_Main_Analysis/
+03_Main_Analysis/*
+
+!03_Main_Analysis/FBA/
+03_Main_Analysis/FBA/*
+
+# 4. 目的のフォルダとその配下すべてを許可
+!03_Main_Analysis/FBA/sensitivity_rev11/
+!03_Main_Analysis/FBA/sensitivity_rev11/**
