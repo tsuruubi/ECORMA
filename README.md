@@ -43,14 +43,16 @@ Integration and final statistical analysis.
 * **EzClermont/**: Phylogenetic data and phylogroup assignments for ECOR strains.
 * **FBA/**: FBA output files copied from 02_Flux_Balance_Analysis/.
     * `growth_media/`: `Abb_carbon.csv` (abbreviated carbon source names).
-    * `output_rev10/`: Essential reactions and flux distributions.
+    * `output_rev10/`: Essential reactions and flux distributions under the standard condition.
+    * `sensitivity_rev11/`: Essential reactions and flux distributions under different conditions.
 * **From_RawOD_to_GrowthProf/**: Growth profile outputs copied from 01_Generate_Growth_Profiles/.
     * `Output/`: Fitted results (`stat_fit_*.csv`).
     * `experiment_info.xlsx`: Plate layout and experimental metadata.
 * **Preculture/**: Preculture OD data for ECOR and MA strains.
     * `Output/`: `preculod_ecor.csv`, `preculod_ma.csv`.
 * **Outputs_Main/**: Final processed dataframes for downstream use.
-* **Main_Analysis.Rmd**: R script for generating figures and performing statistical tests.
+* **Main_Analysis.Rmd**: R script for generating figures and performing statistical tests (primary analysis).
+* **Supporting_Analysis.Rmd**: R script for generating figures and performing statistical tests (supplemental analysis).
 
 ---
 
