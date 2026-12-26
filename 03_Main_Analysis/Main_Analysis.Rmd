@@ -550,7 +550,7 @@ print(included_carbons)
 
 Sys.time()
 ```
-### 1.3.7 Elbow & Scree (iML1515) (Fig. S9i)
+### 1.3.7 Elbow & Scree (iML1515) (Fig. S12i)
 ```{r, fig.height=4,fig.width=5}
 # 1. Perform hierarchical clustering (Ward's method)
 my_ins<-sort(ecor_carbons)
@@ -954,7 +954,7 @@ ggscatter(subset_plot_df, x = "rxndiff_MG1655", y = "rxndiff_median",
 
 Sys.time()
 ```
-### 1.4.7 Relationship between model size and distance (Fig. S9d, Fig. S8a)
+### 1.4.7 Relationship between model size and distance (Fig. S12d, Fig. S9a)
 ```{r, message=FALSE,fig.height=3,fig.width=12}
 # Load model size
 # Append the common suffix to complete the file name list (71 files in total)
@@ -1213,7 +1213,7 @@ dend_sbst <- dend_sbst %>%
 plot(dend_sbst, main = cl_method)
 Sys.time()
 ```
-### 1.4.12 Elbow plot (Fig. S9f)
+### 1.4.12 Elbow plot (Fig. S12f)
 ```{r, fig.height=4,fig.width=5}
 # 1. Perform hierarchical clustering (Ward's method)
 my_ins<-sort(ecor_carbons)
@@ -1569,7 +1569,7 @@ overall_carbon_summary <- dist_long %>%
     .groups = "drop"
   )
 ```
-### 1.5.7 Check strain-level variation in cosine distances (Fig. S8b)
+### 1.5.7 Check strain-level variation in cosine distances (Fig. S9b)
 ```{r,fig.height=3,fig.width=12}
 plot_df<- dist_long %>%
   # Filter to within-strain comparisons only
@@ -1984,7 +1984,7 @@ ggscatter(
   )
 
 ```
-### 1.6.2 Elbow plot (Fig. S8e)
+### 1.6.2 Elbow plot (Fig. S9e)
 ```{r, fig.height=4,fig.width=5}
 
 dist_theory<-cos_dist_matrix_iml %>% as.dist() # <------ cosine distance
@@ -2150,7 +2150,7 @@ ggscatter(carbon_dist_integrated_long,x="rxndiff_median_7gems",y="rxndiff_median
   geom_abline(intercept = 0,slope=1)
 ```
 ### 1.8.3 iML1515 vs. 70-strains model (Flux-based distance) 
-### 1.8.3.1 Correlation (Fig. S8c)
+### 1.8.3.1 Correlation (Fig. S9c)
 ```{r fig.width=3.3,fig.height=3, dpi=300}
 # Filter for unique pairs (upper triangle) for plotting
 plot_df<-carbon_dist_integrated_long%>%
@@ -2166,7 +2166,7 @@ ggscatter(plot_df,x="cos_dist_mg1655",y="mean_cos_dist",alpha=0.5,
   geom_abline(slope=1,intercept = 0,color="red")
 
 ```
-#### 1.8.3.2 Mantel test (Fig. S8c)
+#### 1.8.3.2 Mantel test (Fig. S9c)
 ```{r}
 # 1. Distance matrix
 my_gr_mat<-mean_carbon_dist_matrix
@@ -2187,7 +2187,7 @@ mantel_result <- mantel(
 print(mantel_result)
 Sys.time()
 ```
-#### 1.8.3.3 Entanglement score with permutation test (Fig. S8d)
+#### 1.8.3.3 Entanglement score with permutation test (Fig. S9d)
 ```{r, fig.width=1.5,fig.height=3.5,dpi=300}
 
 my_mat<-iml_cos_sim_matrix
@@ -2285,7 +2285,7 @@ cat(sprintf("Actual Entanglement: %.3f\nP-value: %.4f\n", actual_ent, p_val_ent)
 
 Sys.time()
 ```
-#### 1.8.3.4 Cophenetic correlation with permutation test (Fig. S8d)
+#### 1.8.3.4 Cophenetic correlation with permutation test (Fig. S9d)
 ```{r}
 # 1. Prepare distance matrices and initial dendrograms
 my_mat<-iml_cos_sim_matrix
@@ -2377,7 +2377,7 @@ ggscatter(df_coph, x = "Theory", y = "Experiment",
 Sys.time()
 ```
 ### 1.8.4 Comparison between iML1515 and 70 models (essentiality-based distance)
-#### 1.8.4.1 Correlation (Fig. S9g)
+#### 1.8.4.1 Correlation (Fig. S12g)
 ```{r fig.width=3.3,fig.height=3, dpi=300}
 # Filter for unique pairs (upper triangle) for plotting
 plot_df<-carbon_dist_integrated_long%>%
@@ -2393,7 +2393,7 @@ ggscatter(plot_df,y="rxndiff_median_allgems",x="rxndiff_MG1655",alpha=0.5,
   geom_abline(slope=1,intercept = 0,color="red")
 
 ```
-#### 1.8.4.2 Mantel test (Fig. S9g)
+#### 1.8.4.2 Mantel test (Fig. S12g)
 ```{r}
 my_carbons<-rownames(carbon_matrix_70gem)
 my_carbons<-my_carbons[my_carbons %in% rownames(carbon_matrix_iml)]
@@ -2414,7 +2414,7 @@ mantel_result <- mantel(
 
 print(mantel_result)
 ```
-#### 1.8.4.3 Entanglement score with permutation test (Fig. S9h)
+#### 1.8.4.3 Entanglement score with permutation test (Fig. S12h)
 ```{r, fig.width=1.5,fig.height=3.5,dpi=300}
 
 my_ins<-ecor_carbons
@@ -2507,7 +2507,7 @@ cat(sprintf("Actual Entanglement: %.3f\nP-value: %.4f\n", actual_ent, p_val_ent)
 
 Sys.time()
 ```
-#### 1.8.4.4 Cophenetic correlation with permutation test (Fig. S9h)
+#### 1.8.4.4 Cophenetic correlation with permutation test (Fig. S12h)
 ```{r}
 # 1. Prepare distance matrices and initial dendrograms
 my_ins<-ecor_carbons
@@ -2610,7 +2610,7 @@ ggscatter(plot_df,x="rxndiff_median_allgems",y="rxndiff_exrmvd_median_allgems",a
   geom_abline(slope=1,intercept = 0,color="red")
 ```
 ### 1.8.6 Essentiality-based dendrogram vs. Flux-based dendrogram
-#### 1.8.6.1 Entanglement score with permutation test (Fig. S9e)
+#### 1.8.6.1 Entanglement score with permutation test (Fig. S12e)
 ```{r, fig.width=1.5,fig.height=3.5,dpi=300}
 # Flux-based distance and Phenotypic distance from Growth rates
 my_ins<-sort(ecor_carbons)
@@ -2702,7 +2702,7 @@ cat(sprintf("Actual Entanglement: %.3f\nP-value: %.4f\n", actual_ent, p_val_ent)
 
 Sys.time()
 ```
-#### 1.8.6.2 Cophenetic correlation with permutation test (Fig. S9e)
+#### 1.8.6.2 Cophenetic correlation with permutation test (Fig. S12e)
 ```{r}
 # 1. Prepare distance matrices and initial dendrograms
 my_ins<-sort(ecor_carbons)
@@ -5159,7 +5159,7 @@ ggboxplot(plot_df,x="Abb",y="r_cv_all",add="jitter",add.params = list(alpha=0.2)
 
 Sys.time()
 ```
-### 3.10.9 Correlation between pre-culture OD and mu_max (Four reps)
+### 3.10.9 Correlation between pre-culture OD and mu_max (Four reps) (Fig. S18)
 ```{r, fig.height=10,fig.width=10,dpi=300}
 # --- 1. Load and join data ---
 my_dat <- paste(getwd(), "Preculture", "Output", "preculod_ma.csv", sep = "/") %>% 
@@ -5192,12 +5192,12 @@ cor_results_mu <- my_df %>%
     label = sprintf("R = %.2f\np.adj = %.2g", rho, p_adj),
     # --- Specify fixed label coordinates directly ---
     precul_od = 0.95, 
-    mu_max_allrep = 0.4
+    mu_max_allrep = 0.35
   )
 
 # 2. Draw the plot
 p1 <- ggscatter(my_df, x = "precul_od", y = "mu_max_allrep", 
-                color = "carbon", alpha = 0.2, legend = "none", 
+                color = "black", alpha = 0.5, legend = "none", 
                 cor.coef = FALSE)
 
 # Facet the plot and overlay text using the fixed-coordinate data above
@@ -5536,7 +5536,7 @@ p1 + p2
 Sys.time()
 ```
 ## 4.4 Interstrain correlation
-### 4.4.1. Calc. interstrain correlation (Two reps and Four reps)
+### 4.4.1. Calc. interstrain correlation (Two reps and Four reps) 
 ```{r}
 ecor_pair_all<-carbon_dist_integrated_long
 ecor_pair_all<-ecor_pair_all %>%
@@ -5545,23 +5545,26 @@ ecor_pair_all<-ecor_pair_all %>%
 
 ecor_pair_all$correlation<-NA
 ecor_pair_all$correlation_allrep<-NA
+ecor_pair_all$correlation_odmax_allrep<-NA # added 2026/11/24
 i<-1
 for (i in 1:nrow(ecor_pair_all)){
   my_carbon_1<-ecor_pair_all$carbon1[i]
   my_carbon_2<-ecor_pair_all$carbon2[i]
   my_df1<-gr_ecor_df %>%
     filter(carbon==my_carbon_1) %>%
-    select(strain,mu_max,mu_max_allrep) %>%
-    rename(mu_max_1=mu_max,mu_max_allrep_1=mu_max_allrep)
+    select(strain,mu_max,mu_max_allrep,od_max_mean_all) %>%  # modified 2026/11/24
+    rename(mu_max_1=mu_max,mu_max_allrep_1=mu_max_allrep,od_max_allrep_1=od_max_mean_all)  # modified 2026/11/24
   my_df2<-gr_ecor_df %>%
     filter(carbon==my_carbon_2) %>%
-    select(strain,mu_max,mu_max_allrep) %>%
-    rename(mu_max_2=mu_max,mu_max_allrep_2=mu_max_allrep)
+    select(strain,mu_max,mu_max_allrep,od_max_mean_all) %>% # modified 2026/11/24
+    rename(mu_max_2=mu_max,mu_max_allrep_2=mu_max_allrep,od_max_allrep_2=od_max_mean_all) # modified 2026/11/24
   my_df<-left_join(my_df1,my_df2,by="strain")
   my_res<-cor_test(my_df,vars = "mu_max_1",vars2 = "mu_max_2",method = "spearman")
   ecor_pair_all$correlation[i]<-my_res$cor
   my_res<-cor_test(my_df,vars = "mu_max_allrep_1",vars2 = "mu_max_allrep_2",method = "spearman")
   ecor_pair_all$correlation_allrep[i]<-my_res$cor
+  my_res<-cor_test(my_df,vars = "od_max_allrep_1",vars2 = "od_max_allrep_2",method = "spearman") # added 2026/11/24
+  ecor_pair_all$correlation_odmax_allrep[i]<-my_res$cor # added 2026/11/24
 }
 
 # Two Reps
@@ -5594,6 +5597,24 @@ ecor_matrix_allrep <- ecor_matrix_allrep[target_order, target_order]
 # Distance matrix (1 - r)
 ecor_dist_matrix_allrep <- as.dist(1 - ecor_matrix_allrep)
 ecor_dist_df_allrep<-make_dist_dataframe(ecor_dist_matrix_allrep,"ecor")
+
+
+
+# ODmax # added 2026/11/24
+## Correlation matrix
+ecor_odmax_matrix_allrep <- ecor_pair_all %>% select(carbon1,carbon2,correlation_odmax_allrep) %>%
+  pivot_wider(names_from = carbon2, values_from = correlation_odmax_allrep) %>%
+  column_to_rownames("carbon1") %>%
+  as.matrix()
+## Sorting
+target_order <- sort(rownames(ecor_odmax_matrix_allrep))
+ecor_odmax_matrix_allrep <- ecor_odmax_matrix_allrep[target_order, target_order]
+## Distance matrix (1 - r)
+ecor_odmax_dist_matrix_allrep <- as.dist(1 - ecor_odmax_matrix_allrep)
+ecor_odmax_dist_df_allrep<-make_dist_dataframe(ecor_odmax_dist_matrix_allrep,"ecor")
+
+
+
 
 Sys.time()
 ```
@@ -5738,7 +5759,7 @@ ggscatter(my_df[(my_df$pair_category!="between")&(my_df$pair_category!="Upper Gl
 
 Sys.time()
 ```
-#### 4.5.1.2 Four reps (Fig. 4g, Fig. S10a)
+#### 4.5.1.2 Four reps (Fig. 4g, Fig. S13a)
 ```{r,fig.height=3,fig.width=5.5, dpi=300}
 my_df<-ecor_pair_all %>%
   filter(key=="upper")
@@ -5958,7 +5979,7 @@ mantel_result <- mantel(
 
 print(mantel_result)
 ```
-##### 4.5.2.2.3 Essentiality-based (70 ECOR strains) (Fig. S10a)
+##### 4.5.2.2.3 Essentiality-based (70 ECOR strains) (Fig. S13a)
 ```{r}
 
 my_gr_mat<-ecor_matrix_allrep
@@ -5998,6 +6019,38 @@ mantel_result <- mantel(
 
 print(mantel_result)
 ```
+
+### od_max (Four reps) # added 2026/11/24
+```{r,fig.height=3,fig.width=5.5, dpi=300}
+my_df<-ecor_pair_all %>%
+  filter(key=="upper")
+my_levels<-c(carbon_categories,"between")
+my_levels<-my_levels[my_levels %in% my_df$pair_category]
+my_df<- my_df %>%
+  mutate(pair_category=factor(pair_category,levels=my_levels)) %>% 
+  arrange(desc(pair_category))
+
+my_palette<-c("#0072B2","#E69F00","#56B4E9","#009E73","#8FD926", "grey60")
+
+# correlation based on all four reps
+## cosine distance
+p<-ggscatter(my_df,
+          x="mean_cos_dist",y="correlation_odmax_allrep",alpha=0.8,
+          xlab="Flux-based metabolic distance [-]",
+          ylab="Interstrain correlation in ODmax [-]",
+          color = "pair_category",palette = my_palette,legend="",legend.title="",
+          shape="pair_category",
+          cor.coef = TRUE,cor.method = "spearman",cor.coef.coord = c(0,0))+
+  scale_shape_manual(values = c(16, 16, 16, 16, 16, 4))+
+  scale_y_continuous(breaks = get_breaks(from = 0,to = 0.8,by = 0.4),limits = c(0,1))
+
+p+plot_spacer()+plot_layout(widths = c(2, 0.5))
+
+Sys.time()
+```
+
+
+
 ## 4.6 Interstrain correlation across metabolic pathway categories
 ### 4.6.1 Comparison with global between-categories
 ```{r,fig.height=2.6,fig.width=7,dpi=300}
@@ -8206,7 +8259,7 @@ head(ecor_pair_all_filt)
 
 Sys.time()
 ```
-### 4.9.2 Hierarchical clustering (Fig. S7e)
+### 4.9.2 Hierarchical clustering (Fig. S8e)
 ```{r,fig.height=4.5,fig.width=4.5,dpi=300}
 # Convert to matrix
 ecor_matrix_filt <- ecor_pair_all_filt %>% select(carbon1,carbon2,correlation_nonzero_only) %>%
@@ -8242,7 +8295,7 @@ corrplot(ecor_matrix_filt,
 
 Sys.time()
 ```
-### 4.9.3 Dendrogram (Fig. S7e)
+### 4.9.3 Dendrogram (Fig. S8e)
 ```{r,fig.height=2.5,fig.width=9,dpi=300}
 dend_sbst_filt<-as.dendrogram(ecor_row_cluster_filt)
 current_labels <- labels(dend_sbst_filt)
@@ -8254,7 +8307,7 @@ plot(dend_sbst_filt, main = cl_method)
 Sys.time()
 ```
 ### 4.9.4 Comparison with dendrogram containing zero-growth data
-#### 4.9.4.1 Entanglement score with permutation test (Fig. S7f)
+#### 4.9.4.1 Entanglement score with permutation test (Fig. S8f)
 ```{r, fig.width=1.5,fig.height=3.5,dpi=300}
 
 # Distance matrix built from non-zero data
@@ -8350,7 +8403,7 @@ cat(sprintf("Actual Entanglement: %.3f\nP-value: %.4f\n", actual_ent, p_val_ent)
 
 Sys.time()
 ```
-#### 4.9.4.2  Cophenetic correlation with permutation test (Fig. S7f)
+#### 4.9.4.2  Cophenetic correlation with permutation test (Fig. S8f)
 ```{r}
 # Distance matrix built from non-zero data
 dist_exp<-as.dist(1 - ecor_matrix_filt)
@@ -8438,7 +8491,7 @@ ggscatter(df_coph, x = "Theory", y = "Experiment",
 
 Sys.time()
 ```
-### 4.9.5 Number of non-zero pairs  (Fig. S7a)
+### 4.9.5 Number of non-zero pairs  (Fig. S8a)
 ```{r,fig.height=5,fig.width=9,dpi=300}
 
 # ---------------------------------------------------------
@@ -8531,7 +8584,7 @@ print(p_prop)
 cluster_summary
 Sys.time()
 ```
-### 4.9.6 Elbow (Fig. S7g)
+### 4.9.6 Elbow (Fig. S8g)
 ```{r, fig.height=4,fig.width=5}
 
 dist_exp<-as.dist(1 - ecor_matrix_filt)
@@ -8733,7 +8786,7 @@ head(ecor_pair_all_filt_smpl)
 
 Sys.time()
 ```
-### 4.10.2 Hierarchical clustering (Fig. S7b)
+### 4.10.2 Hierarchical clustering (Fig. S8b)
 ```{r,fig.height=4.5,fig.width=4.5,dpi=300}
 # Convert to matrix
 ecor_matrix_filt_smpl <- ecor_pair_all_filt_smpl %>% select(carbon1,carbon2,correlation_nonzero_only) %>%
@@ -8769,7 +8822,7 @@ corrplot(ecor_matrix_filt_smpl,
 
 Sys.time()
 ```
-### 4.10.3 Dendrogram (Fig. S7b)
+### 4.10.3 Dendrogram (Fig. S8b)
 ```{r,fig.height=2.5,fig.width=9,dpi=300}
 dend_sbst_filt_smpl<-as.dendrogram(ecor_row_cluster_filt_smpl)
 current_labels <- labels(dend_sbst_filt_smpl)
@@ -8781,7 +8834,7 @@ plot(dend_sbst_filt_smpl, main = cl_method)
 Sys.time()
 ```
 ### 4.10.4 Comparison with dendrogram containing zero-growth data
-#### 4.10.4.1 Entanglement score with permutation test (Fig. S7c)
+#### 4.10.4.1 Entanglement score with permutation test (Fig. S8c)
 ```{r, fig.width=1.5,fig.height=3.5,dpi=300}
 
 dist_exp<-as.dist(1 - ecor_matrix_filt_smpl)
@@ -8874,7 +8927,7 @@ cat(sprintf("Actual Entanglement: %.3f\nP-value: %.4f\n", actual_ent, p_val_ent)
 
 Sys.time()
 ```
-#### 4.10.4.2  Cophenetic correlation with permutation test (Fig. S7c)
+#### 4.10.4.2  Cophenetic correlation with permutation test (Fig. S8c)
 ```{r}
 
 dist_exp<-as.dist(1 - ecor_matrix_filt_smpl)
@@ -8960,7 +9013,7 @@ ggscatter(df_coph, x = "Theory", y = "Experiment",
 
 Sys.time()
 ```
-### 4.10.6 Elbow (Fig. S7d)
+### 4.10.6 Elbow (Fig. S8d)
 ```{r, fig.height=4,fig.width=5}
 
 dist_exp<-as.dist(1 - ecor_matrix_filt_smpl)
@@ -9159,8 +9212,8 @@ my_df<-left_join(gr_ecor_df,my_dat,by=c("strain","carbon"))
 summary(my_dat$precul_od)
 
 # Four Reps
-p<-ggscatter(my_df,x="precul_od",y="mu_max_allrep",color="carbon",alpha=0.2,legend="",
-             title="Two reps",
+p<-ggscatter(my_df,x="precul_od",y="mu_max_allrep",color="black",alpha=0.4,legend="",
+             title="Four reps",
           cor.coef = T,cor.coeff.args = list(method="spearman"))
 facet(p,facet.by="carbon")
 
@@ -9298,6 +9351,62 @@ ggscatter(final_comparison, x="raw_rho",y="pcor_rho",
 
 Sys.time()
 ```
+### Fig. S4
+```{r,fig.height=10,fig.width=10,dpi=300}
+# --- 1. Load and join data ---
+my_dat <- paste(getwd(), "Preculture", "Output", "preculod_ecor.csv", sep = "/") %>%
+  read_csv() %>%
+  select(Strain, Abb, PreculOD) %>%
+  rename(strain = Strain, carbon = Abb, precul_od = PreculOD)
+
+my_df <- left_join(gr_ecor_df, my_dat, by = c("strain", "carbon"))
+
+summary(my_dat$precul_od)   # ラベル座標を決める参考に
+summary(my_df$mu_max_allrep)
+
+# ==============================================================================
+# Display R and p_adj (BH) at fixed coordinates on the mu_max plot (Four reps)
+# ==============================================================================
+
+# 1. Spearman correlation per carbon, BH correction, fixed label coordinates
+cor_results_mu <- my_df %>%
+  filter(!is.na(precul_od) & !is.na(mu_max_allrep)) %>%
+  group_by(carbon) %>%
+  summarise(
+    res = list(if (n() >= 3) cor.test(precul_od, mu_max_allrep,
+                                      method = "spearman", exact = FALSE) else NULL)
+  ) %>%
+  filter(!map_lgl(res, is.null)) %>%
+  mutate(
+    rho     = map_dbl(res, ~ .x$estimate),
+    p_value = map_dbl(res, ~ .x$p.value)
+  ) %>%
+  select(-res) %>%
+  mutate(
+    p_adj = p.adjust(p_value, method = "BH"),
+    label = sprintf("R = %.2f\np.adj = %.2g", rho, p_adj),
+    # --- Fixed label coordinates (adjust to the ECOR data range) ---
+    precul_od     = 0.95,
+    mu_max_allrep = 1
+  )
+
+# 2. Draw the plot
+p <- ggscatter(my_df, x = "precul_od", y = "mu_max_allrep",
+               color = "black", alpha = 0.4, legend = "none",
+               cor.coef = FALSE)
+
+p <- facet(p, facet.by = "carbon") +
+  geom_text(data = cor_results_mu, aes(label = label),
+            color = "black", size = 3.5, hjust = 0.5)
+
+print(p)
+
+Sys.time()
+```
+
+
+
+
 ## 4.12 Relationship between intersstrain correlation and cosine distance derived from a specific strain (Two reps)
 ```{r}
 calc_carbon_dist_per_strain<-function(fn_strains,fn_dist_long){
@@ -9407,7 +9516,7 @@ ggboxplot(my_df,x="strain",y="baseline_Z")+
 Sys.time()
 ```
 ### 4.13.2 Four reps 
-#### 4.13.2.1 Benchmark (Fig. S11b)
+#### 4.13.2.1 Benchmark (Fig. S14b)
 ```{r message=FALSE,fig.width=10}
 i<-1
 for(i in 1:length(fba_all_strains)){
@@ -9502,7 +9611,7 @@ ggboxplot(my_df,x="strain",y="baseline_Z")+
   rotate_x_text(angle = 90)
 Sys.time()
 ```
-#### 4.13.2.2 Heatmap  (Fig. S11a)
+#### 4.13.2.2 Heatmap  (Fig. S14a)
 ```{r, fig.width=12,fig.height=12}
 # 1. Preprocessing and join (suppress warning by specifying relationship = "many-to-many")
 fba_models <- ecor_fba_basalZ %>% 
@@ -10642,7 +10751,7 @@ Sys.time()
 ```
 ### 4.13.2 Four Reps
 #### 4.13.2.1 70 GEMs
-##### 4.13.2.1.1 Entanglement score with permutation test (processing time: 15 min) (Fig. S10c)
+##### 4.13.2.1.1 Entanglement score with permutation test (processing time: 15 min) (Fig. S13c)
 ```{r,fig.width=1.5,fig.height=3.5,dpi=300}
 
 dist_exp<-as.dist(1 - ecor_matrix_allrep)
@@ -10734,7 +10843,7 @@ cat(sprintf("Actual Entanglement: %.3f\nP-value: %.4f\n", actual_ent, p_val_ent)
 
 Sys.time()
 ```
-##### 4.13.2.1.2 Cophenetic correlation with permutation test (Fig. S10c)
+##### 4.13.2.1.2 Cophenetic correlation with permutation test (Fig. S13c)
 ```{r}
 dist_exp<-as.dist(1 - ecor_matrix_allrep)
 my_ins<-rownames(ecor_matrix_allrep)
@@ -11501,7 +11610,7 @@ ggbarplot(results_list,x="Environment",y="Lambda",
   rotate_x_text(angle=90)
 Sys.time()
 ```
-##### 4.14.8.2.2 Blomberg's K (Fig. S4)
+##### 4.14.8.2.2 Blomberg's K (Fig. S5)
 ```{r, fig.height=3,fig.width=5, dpi=300 }
 # 1. Phylogenetic Signal Estimation using Blomberg's K
 # Initialize a data frame to store K-statistics and P-values for each environment (carbon source)
@@ -11823,7 +11932,7 @@ pgls_cor_df <- pgls_cor_mat %>%
 
 Sys.time()
 ```
-##### 4.14.8.5.2 Comparison with flux-based metabolic distance (Fig. S5b)
+##### 4.14.8.5.2 Comparison with flux-based metabolic distance (Fig. S6b)
 ```{r, fig.width=5.5,fig.height=3,dpi=300}
 my_df<-ecor_pair_all %>%
   filter(key=="upper")
@@ -11865,7 +11974,7 @@ p1+plot_spacer()+plot_layout(widths = c(2, 1.5))
 Sys.time()
 ```
 ##### 4.14.8.5.3 Mantel test
-###### 4.14.8.5.3.1 Flux-based (70 ECOR strains) (Fig. S5b)
+###### 4.14.8.5.3.1 Flux-based (70 ECOR strains) (Fig. S6b)
 ```{r}
 my_gr_mat<-pgls_cor_mat
 my_rows<-rownames(my_gr_mat)
@@ -11900,7 +12009,7 @@ mantel_result <- mantel(
 )
 print(mantel_result)
 ```
-##### 4.14.8.5.4 Entanglement score with permutation test (Fig. S5c)
+##### 4.14.8.5.4 Entanglement score with permutation test (Fig. S6c)
 ```{r, fig.width=1.5,fig.height=3.5,dpi=300}
 
 # Flux-based distance and Phenotypic distance from Growth rates
@@ -11994,7 +12103,7 @@ cat(sprintf("Actual Entanglement: %.3f\nP-value: %.4f\n", actual_ent, p_val_ent)
 
 Sys.time()
 ```
-##### 4.14.8.5.5 Cophenetic correlation with permutation test (Fig. S5c)
+##### 4.14.8.5.5 Cophenetic correlation with permutation test (Fig. S6c)
 ```{r}
 # 1. Prepare distance matrices and initial dendrograms
 dist_exp<-as.dist(1 - pgls_cor_mat)
@@ -12081,7 +12190,7 @@ ggscatter(df_coph, x = "Theory", y = "Experiment",
 
 Sys.time()
 ```
-##### 4.14.8.5.6 Correlation with interstrain correlation (Fig. S5a)
+##### 4.14.8.5.6 Correlation with interstrain correlation (Fig. S6a)
 ```{r, fig.width=3,fig.height=3,dpi=300}
 my_df<-ecor_pair_all %>%
   filter (key=="upper") %>%
@@ -12150,7 +12259,7 @@ pic_cor_df<-pic_cor_mat %>%
 
 Sys.time()
 ```
-##### 4.14.8.6.2 Correlation with flux-based metabolic distance (Fig. S5e)
+##### 4.14.8.6.2 Correlation with flux-based metabolic distance (Fig. S6e)
 ```{r, fig.width=5.5,fig.height=3,dpi=300}
 my_df<-ecor_pair_all[ecor_pair_all$key=="upper",]
 my_tmp<-c(carbon_categories,"between")
@@ -12191,7 +12300,7 @@ p1+plot_spacer()+plot_layout(widths = c(2, 1.5))
 Sys.time()
 ```
 ##### 4.14.8.6.3 Mantel test
-###### 4.14.8.6.3.1 Flux-based (70 ECOR strains) (Fig. S5e)
+###### 4.14.8.6.3.1 Flux-based (70 ECOR strains) (Fig. S6e)
 ```{r}
 my_gr_mat<-pic_cor_mat
 my_rows<-rownames(my_gr_mat)
@@ -12225,7 +12334,7 @@ mantel_result <- mantel(
 )
 print(mantel_result)
 ```
-##### 4.14.8.6.4 Entanglement score with permutation test (Fig. S5f)
+##### 4.14.8.6.4 Entanglement score with permutation test (Fig. S6f)
 ```{r, fig.width=1.5,fig.height=3.5,dpi=300}
 
 # Flux-based distance and Phenotypic distance from Growth rates
@@ -12319,7 +12428,7 @@ cat(sprintf("Actual Entanglement: %.3f\nP-value: %.4f\n", actual_ent, p_val_ent)
 
 Sys.time()
 ```
-##### 4.14.8.6.5 Cophenetic correlation with permutation test (Fig. S5f)
+##### 4.14.8.6.5 Cophenetic correlation with permutation test (Fig. S6f)
 ```{r}
 # 1. Prepare distance matrices and initial dendrograms
 dist_exp<-as.dist(1 - pic_cor_mat)
@@ -12541,7 +12650,7 @@ print(ecor_stat_test)
 
 Sys.time()
 ```
-##### 4.14.8.6.8 Correlation with interstrain correlation (Fig. S5d)
+##### 4.14.8.6.8 Correlation with interstrain correlation (Fig. S6d)
 ```{r, fig.width=3,fig.height=3,dpi=300}
 my_df<-ecor_pair_all %>%
   filter (key=="upper") %>%
@@ -12714,7 +12823,7 @@ Sys.time()
 
 
 # 6 Strain-baseline-normalization in ECOR strains (Four reps)
-## 6.1 ECOR: growth rate matrix with per-strain mean subtracted (Fig. S6a)
+## 6.1 ECOR: growth rate matrix with per-strain mean subtracted (Fig. S7a)
 ```{r}
 # -----------------------------------------------------------------
 # 1. Data reshaping: construct the strain × carbon source matrix
@@ -13059,7 +13168,7 @@ ggscatter(df_coph, x = "Theory", y = "Experiment",
 
 Sys.time()
 ```
-## 6.5 Entanglement score with permutation test (vs. unnormalized growth-based distance) (Fig. S6b)
+## 6.5 Entanglement score with permutation test (vs. unnormalized growth-based distance) (Fig. S7b)
 ```{r, fig.width=1.5,fig.height=3.5,dpi=300}
 
 # Genetic distance from FBA (7 GEMs consensus) and Phenotypic distance from Growth rates
@@ -13155,7 +13264,7 @@ cat(sprintf("Actual Entanglement: %.3f\nP-value: %.4f\n", actual_ent, p_val_ent)
 
 Sys.time()
 ```
-## 6.6 Cophenetic correlation with permutation test (vs. unnormalized growth-based distance) (Fig. S6b)
+## 6.6 Cophenetic correlation with permutation test (vs. unnormalized growth-based distance) (Fig. S7b)
 ```{r}
 # 1. Prepare distance matrices and initial dendrograms
 dist_exp<-as.dist(1 - cor_matrix_zznorm)
@@ -13242,7 +13351,7 @@ ggscatter(df_coph, x = "Theory", y = "Experiment",
 
 Sys.time()
 ```
-## 6.7 Elbow (Fig. S6c)
+## 6.7 Elbow (Fig. S7c)
 ```{r, fig.height=4,fig.width=5}
 dist_exp<-as.dist(1 - cor_matrix_zznorm)
 my_ins<-rownames(cor_matrix_zznorm)
@@ -13858,7 +13967,7 @@ ma_plate_layout<-paste(getwd(),"From_RawOD_to_GrowthProf","experiment_info.xlsx"
 skip_ma_lineage<-ma_plate_layout[ma_plate_layout$Col %in% c(1,2,5,6,9,10,13,14,17,18,21,22),]$lineage %>% unique()
 
 ```
-## 8.2 inner wells
+## 8.2 inner wells (Fig. S10b)
 ```{r}
 my_gr_df<-gr_ecor_df %>%
   filter(strain %in% inner_ecor)
@@ -13892,7 +14001,7 @@ my_df<-my_df[order(my_df$pair_category,decreasing = TRUE),]
 my_palette<-c("#0072B2","#E69F00","#56B4E9","#009E73","#8FD926", "grey60")
 
 ## cosine distance
-ggscatter(my_df,
+p<-ggscatter(my_df,
           x="mean_cos_dist",y="correlation_allrep",alpha=0.8,
           title="All GEMs based cosine distance",
           color = "pair_category",palette = my_palette,legend="",legend.title="",
@@ -13900,6 +14009,28 @@ ggscatter(my_df,
           cor.coef = TRUE,cor.method = "spearman",cor.coef.coord = c(0,-0.4))+
   scale_shape_manual(values = c(16, 16, 16, 16, 16, 4))+
   scale_y_continuous(breaks = get_breaks(from = -0.4,to = 0.8,by = 0.4),limits = c(-0.4,1))
+p+plot_spacer()+plot_layout(widths = c(2, 1))
+
+
+## Mantel test
+my_gr_mat<- my_pair_df %>% select(carbon1,carbon2,correlation_allrep) %>%
+  pivot_wider(names_from = carbon2, values_from = correlation_allrep) %>%
+  column_to_rownames("carbon1") %>%
+  as.matrix()
+my_rows<-rownames(my_gr_mat)
+my_cbdist_mat<-mean_carbon_dist_matrix[my_rows,my_rows]
+
+set.seed(123)
+mantel_result <- mantel(
+  xdis = as.dist(1-my_gr_mat),  # Growth-based correlation matrix
+  ydis = as.dist(my_cbdist_mat), # Theoretical distance matrix
+  method = "spearman",         
+  permutations = 999,          
+  na.rm = TRUE                 
+)
+print(mantel_result)
+
+
 
 
 # Heat map
@@ -14040,7 +14171,7 @@ ggscatter(df_coph, x = "Theory", y = "Experiment",
 
 Sys.time()
 ```
-## 8.3 checkerboard wells
+## 8.3 checkerboard wells (Fig. S10c)
 ```{r}
 my_gr_df<-gr_ecor_df %>%
   filter(strain %in% checkerboard_ecor)
@@ -14075,12 +14206,34 @@ my_palette<-c("#0072B2","#E69F00","#56B4E9","#009E73","#8FD926", "grey60")
 
 
 ## cosine distance
-ggscatter(my_df,
-          x="mean_cos_dist",y="correlation_allrep",alpha=0.5,
+p<-ggscatter(my_df,
+          x="mean_cos_dist",y="correlation_allrep",alpha=0.8,
           title="All GEMs based cosine distance",
-          color = "pair_category",palette = my_palette,legend="right",legend.title="",
+          color = "pair_category",palette = my_palette,legend="",legend.title="",
+          shape="pair_category",
           cor.coef = TRUE,cor.method = "spearman",cor.coef.coord = c(0,-0.4))+
-  scale_y_continuous(breaks = get_breaks(from = -0.4,to = 0.8,by = 0.4),limits = c(-0.4,1))
+  scale_shape_manual(values = c(16, 16, 16, 16, 16, 4))+
+  scale_y_continuous(breaks = get_breaks(from = -0.4,to = 0.8,by = 0.4),limits = c(-0.42,1))
+p+plot_spacer()+plot_layout(widths = c(2, 1))
+
+## Mantel test
+my_gr_mat<- my_pair_df %>% select(carbon1,carbon2,correlation_allrep) %>%
+  pivot_wider(names_from = carbon2, values_from = correlation_allrep) %>%
+  column_to_rownames("carbon1") %>%
+  as.matrix()
+my_rows<-rownames(my_gr_mat)
+my_cbdist_mat<-mean_carbon_dist_matrix[my_rows,my_rows]
+
+set.seed(123)
+mantel_result <- mantel(
+  xdis = as.dist(1-my_gr_mat),  # Growth-based correlation matrix
+  ydis = as.dist(my_cbdist_mat), # Theoretical distance matrix
+  method = "spearman",         
+  permutations = 999,          
+  na.rm = TRUE                 
+)
+print(mantel_result)
+
 
 
 # Heat map
@@ -16610,7 +16763,7 @@ corr_matrix_log_slope_allrep <- log_slope_corr_allrep$r
 p_matrix_log_slope_allrep    <- log_slope_corr_allrep$P
 Sys.time()
 ```
-### 10.3.2 Correlation between residuals and metabolic distance (Fig. S10b, Fig. 5i)
+### 10.3.2 Correlation between residuals and metabolic distance (Fig. S13b, Fig. 5i)
 ```{r, fig.width=5.5,fig.height=3,dpi=300}
 my_map <- corr_matrix_log_residual_rs_allrep %>%
   as.data.frame() %>%
@@ -16684,7 +16837,7 @@ mantel_result <- mantel(
 )
 print(mantel_result)
 ```
-#### 10.3.3.2 Essentiality-based (70 ECOR strains) (Fig. S10b)
+#### 10.3.3.2 Essentiality-based (70 ECOR strains) (Fig. S13b)
 ```{r}
 
 my_gr_mat<-ma_matrix_log_lmmrs_allrep
@@ -17276,7 +17429,7 @@ ggscatter(df_coph, x = "Theory", y = "Experiment",
 Sys.time()
 ```
 #### 10.3.11.2 Essentiality-based metabolic distance
-##### 10.3.11.2.1 Entanglement score with permutation test (Fig. S10d)
+##### 10.3.11.2.1 Entanglement score with permutation test (Fig. S13d)
 ```{r, fig.width=1.5,fig.height=3.5,dpi=300}
 
 # Flux-based distance and Phenotypic distance from Growth rates
@@ -17370,7 +17523,7 @@ cat(sprintf("Actual Entanglement: %.3f\nP-value: %.4f\n", actual_ent, p_val_ent)
 
 Sys.time()
 ```
-##### 10.3.11.2.2 Cophenetic correlation with permutation test (Fig. S10d)
+##### 10.3.11.2.2 Cophenetic correlation with permutation test (Fig. S13d)
 ```{r}
 # 1. Prepare distance matrices and initial dendrograms
 dist_exp<-as.dist(1 - ma_matrix_log_lmmrs_allrep)
