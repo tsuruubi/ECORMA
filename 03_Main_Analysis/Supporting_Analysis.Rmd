@@ -1,0 +1,473 @@
+---
+title: "R2 revision: Reviewer #2 analyses (GEM outputs x growth data)"
+output: html_document
+---
+
+This file holds every R2 analysis that combines GEM outputs with growth data. It can be knitted on its own, or its chunks can be appended to `Main_Analysis.Rmd` (section "R2"). It reads only files:
+
+* GEM outputs written by `03_Run_FBA.ipynb` (copy `sensitivity_rev11/` next to `output_rev10/` under `FBA/`)
+* `From_RawOD_to_GrowthProf/Output/stat_fit_ecor_allrep.csv` (all 72 strains x 32 carbon sources)
+
+| Chunk | Reviewer #2 | Output |
+|---|---|---|
+| R2-1 | setup | |
+| R2-2 | Comment 1 | Table S10 (flux-based distance, 13 conditions x original/PAPSSH-fixed x 70/68 models) |
+| R2-3 | Comment 1 | PAPSSH mechanism, fermentation by model group |
+| R2-4 | Comment 1 (SI) | essentiality-based distance, original vs PAPSSH-fixed |
+| R2-5 | Comment 2-ii | Table S11 (spread of predicted biomass) |
+| R2-6 | Comment 2-iii | Table S12 (growth/no-growth, 72 x 32) |
+| R2-7 | Comment 2-iii | carbon-specific essential reactions, gene support, lysine |
+
+## R2-1 Setup
+```{r r2-setup, message=FALSE}
+library(dplyr); library(tidyr); library(readr); library(purrr); library(tibble)
+library(ggplot2); library(vegan)
+
+R2 <- list(
+  fba_dir    = file.path(getwd(), "FBA", "output_rev10"),
+  iml_dir    = file.path(getwd(), "FBA", "output_rev10", "flux_distribution_by_species"),  # iML1515 flux matrix (as in 1.5.2)
+  sens_dir   = file.path(getwd(), "FBA", "sensitivity_rev11"),
+  growth_csv = file.path(getwd(), "From_RawOD_to_GrowthProf", "Output", "stat_fit_ecor_allrep.csv"),
+  out_dir    = file.path(getwd(), "Outputs_R2"),
+  n_perm     = 999,
+  seed       = 20261214
+)
+dir.create(R2$out_dir, showWarnings = FALSE, recursive = TRUE)
+set.seed(R2$seed)
+
+# carbon-source column names in the GEM outputs -> abbreviations (Table S5)
+CARBON_ABB <- c(Succinate = "Succ", Alanine = "Ala", Proline = "Pro", Acetate = "Ace", Mannitol = "Mnl",
+                Citrate = "Cit", Glucose = "Glc", Ribose = "Rib", Glycerol = "Gly", Serine = "Ser",
+                Sorbitol = "Sor", Maltose = "Malt", Galactose = "Gal", Mannose = "Man", Trehalose = "Tre",
+                Lactose = "Lcts", Melibiose = "Melib", Fructose = "Fru", Rhamnose = "Rmn", Xylose = "Xyl",
+                GlcNAc = "GlcNAc", Gluconate = "Glcn", `lactic acid` = "Lac", Fumarate = "Fum",
+                `Malic acid` = "Mal", Pyruvate = "Pyr", Aspartate = "Asp", Glutamate = "Glu",
+                Threonine = "Thr", Arginine = "Arg", Histidine = "His", Lysine = "Lys")
+EXCLUDED_ABB <- c("Glu", "Ser", "Cit", "Arg", "His", "Lys", "Thr")
+ABB_25 <- sort(setdiff(unname(CARBON_ABB), EXCLUDED_ABB))
+ECOR_72 <- sprintf("ECOR%02d", 1:72)
+ECOR_70 <- setdiff(ECOR_72, c("ECOR29", "ECOR52"))
+FIX_SUFFIX <- "__PAPSSHfix"
+
+CONDITIONS <- tibble(O2 = c(rep(c("5", "10", "20", "inf"), each = 3), "10"),
+                     C_TOTAL = c(rep(c(30, 60, 120), 4), 60),
+                     NGAM = c(rep("model", 12), "6.86")) %>%
+  mutate(tag = sprintf("O2_%s__C_%s__NGAM_%s", O2, C_TOTAL, NGAM),
+         C_to_O2 = ifelse(O2 == "inf", Inf, C_TOTAL / suppressWarnings(as.numeric(O2))))
+MAIN_TAG <- "O2_10__C_60__NGAM_model"
+
+# ---------- helpers ----------
+upper_vec <- function(m) m[upper.tri(m)]
+sp_r <- function(a, b) suppressWarnings(cor(a, b, method = "spearman", use = "complete.obs"))
+
+read_flux <- function(dir, sp) {
+  f <- read_csv(file.path(dir, paste0(sp, "__flux_matrix.csv")), show_col_types = FALSE)
+  m <- as.matrix(f[, -1]); rownames(m) <- f$reaction_id
+  colnames(m) <- CARBON_ABB[colnames(m)]
+  m
+}
+read_growth <- function(dir, strains) {
+  out <- map_dfr(strains, function(sp) {
+    f <- file.path(dir, paste0(sp, "__growth_summary.csv"))
+    if (!file.exists(f)) return(NULL)
+    read_csv(f, show_col_types = FALSE, col_types = cols(.default = "c")) %>%
+      mutate(across(any_of(c("baseline_Z", "secr_etoh", "carbon_use_frac", "o2_uptake")), as.numeric),
+             o2_binding = as.logical(o2_binding))
+  }) %>% mutate(Abb = unname(CARBON_ABB[carbon]))
+  extra <- unique(out$carbon[is.na(out$Abb)])
+  if (length(extra) > 0) message("read_growth: dropped rows with carbon not in CARBON_ABB: ", paste(extra, collapse = ", "))
+  out <- filter(out, !is.na(Abb))
+  dup <- count(out, species, Abb) %>% filter(n > 1)
+  if (nrow(dup) > 0) stop("read_growth: duplicated species x carbon rows, e.g. ", dup$species[1], " ", dup$Abb[1])
+  out
+}
+cosine_distance <- function(F, carbons = ABB_25) {     # F: reactions x carbons
+  X <- t(F[, carbons, drop = FALSE]); X[is.na(X)] <- 0
+  n <- sqrt(rowSums(X^2)); n[n == 0] <- NA            # no growth -> undefined distances
+  Xn <- X / n
+  D <- 1 - Xn %*% t(Xn); diag(D) <- 0
+  D
+}
+flux_distance <- function(dir, strains, rxns, carbons = ABB_25) {
+  mats <- lapply(strains, function(sp) {
+    F <- read_flux(dir, sp)
+    F <- F[match(rxns, rownames(F)), , drop = FALSE]; rownames(F) <- rxns
+    cosine_distance(F, carbons)
+  })
+  stack_apply(mats, mean, na.rm = TRUE)
+}
+stack_apply <- function(mats, f, ...) {                # element-wise f over a list of equal-sized matrices
+  arr <- array(unlist(mats), dim = c(dim(mats[[1]]), length(mats)), dimnames = dimnames(mats[[1]]))
+  apply(arr, c(1, 2), f, ...)
+}
+mantel_p <- function(D, C) {
+  vegan::mantel(as.dist(D), as.dist(1 - C), method = "spearman", permutations = R2$n_perm, na.rm = TRUE)$signif
+}
+k2_clusters <- function(D) {                         # Ward (ward.D2); drop carbons with undefined distances
+  D <- as.matrix(D)
+  while (any(!is.finite(D))) {
+    worst <- which.max(rowSums(!is.finite(D))); D <- D[-worst, -worst, drop = FALSE]
+  }
+  cutree(hclust(as.dist(D), method = "ward.D2"), k = 2)
+}
+ari <- function(a, b) {
+  common <- intersect(names(a), names(b)); tab <- table(a[common], b[common])
+  sc <- function(x) sum(choose(x, 2))
+  ex <- sc(rowSums(tab)) * sc(colSums(tab)) / choose(sum(tab), 2)
+  (sc(tab) - ex) / ((sc(rowSums(tab)) + sc(colSums(tab))) / 2 - ex)
+}
+rcv <- function(x) { x <- x[is.finite(x)]; if (length(x) < 2) return(NA_real_); unname(diff(quantile(x, c(.25, .75))) / median(x)) }
+
+# ---------- growth data and interstrain correlations (70 strains x 25 carbon sources) ----------
+gr_all <- read_csv(R2$growth_csv, show_col_types = FALSE)
+G <- gr_all %>% filter(strain %in% ECOR_70, Abb %in% ABB_25) %>%
+  select(strain, Abb, r_mean_all) %>% pivot_wider(names_from = Abb, values_from = r_mean_all) %>%
+  column_to_rownames("strain") %>% as.matrix()
+G <- G[, ABB_25]
+C_inter <- cor(G, method = "spearman", use = "pairwise.complete.obs")
+
+# ---------- model QC (from the notebook) ----------
+qc <- read_csv(file.path(R2$sens_dir, "model_qc_r2.csv"), show_col_types = FALSE)
+EGC_MODELS <- qc %>% filter(EGC, species %in% ECOR_70) %>% pull(species)
+PAPSSH_MODELS <- qc %>% filter(has_PAPSSH, species %in% ECOR_72) %>% pull(species)
+NO_EGC <- setdiff(ECOR_70, EGC_MODELS)
+message("EGC models: ", paste(EGC_MODELS, collapse = ", "), " | PAPSSH models: ", length(PAPSSH_MODELS))
+print(count(qc, ATPM_lb, name = "n_models"))
+
+# ---------- the 514 shared internal reactions (as in section 1.5.3) ----------
+ref_flux_dir <- file.path(R2$fba_dir, "flux_distribution_by_species")
+ref_list <- c(lapply(ECOR_70, function(sp) read_flux(ref_flux_dir, sp)),
+              list(read_flux(R2$iml_dir, "iML1515")))
+shared <- Reduce(intersect, lapply(ref_list, function(F) grep("^EX_", rownames(F), value = TRUE, invert = TRUE)))
+active <- Reduce(`|`, lapply(ref_list, function(F) { x <- abs(F[shared, ABB_25]); x[is.na(x)] <- 0; rowSums(x) > 1e-9 }))
+RXNS_514 <- shared[active]
+D_MAIN <- flux_distance(ref_flux_dir, ECOR_70, RXNS_514)
+cl_MAIN <- k2_clusters(D_MAIN)
+message(sprintf("%d shared reactions, %d active (main text: 514); main-text R = %.3f (main text: -0.79)",
+                length(shared), length(RXNS_514), sp_r(upper_vec(D_MAIN), upper_vec(C_inter))))
+```
+
+## R2-2 Table S10: sensitivity of the flux-based distance (Comment 1)
+```{r r2-tableS10, message=FALSE}
+model_sets <- list("original (70)" = list(fix = FALSE, strains = ECOR_70),
+                   "original, without EGC" = list(fix = FALSE, strains = NO_EGC),
+                   "PAPSSH-fixed (70)" = list(fix = TRUE, strains = ECOR_70),
+                   "PAPSSH-fixed, without EGC" = list(fix = TRUE, strains = NO_EGC))
+sugar_module <- cl_MAIN[["Glc"]]
+
+tableS10 <- pmap_dfr(CONDITIONS, function(O2, C_TOTAL, NGAM, tag, C_to_O2) {
+  imap_dfr(model_sets, function(ms, set_name) {
+    d <- file.path(R2$sens_dir, paste0(tag, if (ms$fix) FIX_SUFFIX else ""), "flux_distribution_by_species")
+    if (!all(file.exists(file.path(d, paste0(ms$strains, "__flux_matrix.csv"))))) return(NULL)
+    D <- flux_distance(d, ms$strains, RXNS_514)
+    cl <- k2_clusters(D)
+    gs <- read_growth(d, ms$strains) %>% filter(Abb %in% ABB_25) %>%
+      mutate(module = ifelse(cl_MAIN[Abb] == sugar_module, "sugar", "acid"))
+    tibble(O2 = O2, C_TOTAL = C_TOTAL, NGAM = NGAM, C_to_O2 = C_to_O2, models = set_name,
+           rho_vs_main_text = sp_r(upper_vec(D), upper_vec(D_MAIN)),
+           rho_vs_interstrain = sp_r(upper_vec(D), upper_vec(C_inter)),
+           mantel_P = mantel_p(D, C_inter),
+           ARI_vs_main_text = ari(cl, cl_MAIN),
+           Rmn_with_Glc = unname(cl["Rmn"] == cl["Glc"]),
+           frac_O2_binding = mean(gs$o2_binding, na.rm = TRUE),
+           EtOH_median_sugar = median(gs$secr_etoh[gs$module == "sugar"], na.rm = TRUE),
+           EtOH_median_acid = median(gs$secr_etoh[gs$module == "acid"], na.rm = TRUE),
+           n_nogrowth_pairs = sum(is.na(gs$baseline_Z)))
+  })
+})
+
+# TODO
+# write_csv(tableS10, file.path(R2$out_dir, "TableS10_constraint_sensitivity.csv"))
+
+tableS10 %>% select(O2, C_TOTAL, NGAM, C_to_O2, models, rho_vs_interstrain) %>%
+  pivot_wider(names_from = models, values_from = rho_vs_interstrain) %>% arrange(NGAM, C_to_O2) %>% print(n = Inf)
+tableS10 %>% select(O2, C_TOTAL, NGAM, models, ARI_vs_main_text) %>%
+  pivot_wider(names_from = models, values_from = ARI_vs_main_text) %>% print(n = Inf)
+message("Mantel P range: ", paste(range(tableS10$mantel_P), collapse = " - "))
+
+figS16 <- tableS10 %>% filter(NGAM == "model", models %in% c("original (70)", "PAPSSH-fixed, without EGC")) %>%
+  mutate(O2 = factor(O2, levels = c("5", "10", "20", "inf")), C_TOTAL = factor(C_TOTAL),
+         models = factor(models, levels = c("original (70)", "PAPSSH-fixed, without EGC"))) %>%
+  ggplot(aes(O2, C_TOTAL, fill = rho_vs_interstrain)) + geom_tile(colour = "white") +
+  geom_text(aes(label = sprintf("%.2f", rho_vs_interstrain)), colour = "black", size = 3.2) +
+  # light palette so that black labels stay readable on every tile
+  facet_wrap(~models) + scale_fill_gradient(low = "#6BAED6", high = "#F7FBFF", name = "Spearman's R") +
+  labs(x = expression(O[2]~uptake~bound~(mmol~gDW^-1~h^-1)), y = expression(Total~carbon~bound~(mmol~C~gDW^-1~h^-1))) +
+  theme_minimal(base_size = 9)
+# TODO
+# ggsave(file.path(R2$out_dir, "FigS16_constraint_sensitivity.pdf"), figS16, width = 7, height = 3)
+figS16
+```
+
+## R2-3 PAPSSH: sulfate as an electron sink, and fermentation by model group (Comment 1)
+```{r r2-papssh, message=FALSE}
+exch <- read_csv(file.path(R2$sens_dir, "exchange_summary.csv"), show_col_types = FALSE) %>%
+  filter(species %in% ECOR_70, !species %in% EGC_MODELS) %>%
+  mutate(Abb = unname(CARBON_ABB[carbon]), PAPSSH = species %in% PAPSSH_MODELS)
+# exchange fluxes: negative = uptake, positive = secretion
+papssh_tab <- exch %>%
+  filter(condition %in% c(MAIN_TAG, paste0(MAIN_TAG, FIX_SUFFIX), "O2_inf__C_60__NGAM_model"),
+         Abb %in% c("Glc", "Fru", "Succ", "Ace")) %>%
+  group_by(condition, Abb, PAPSSH) %>%
+  summarise(n = n(), Z = median(baseline_Z, na.rm = TRUE), EtOH = median(flux_etoh, na.rm = TRUE),
+            H2S = median(flux_h2s, na.rm = TRUE), SO4 = median(flux_so4, na.rm = TRUE), .groups = "drop")
+# TODO
+# write_csv(papssh_tab, file.path(R2$out_dir, "PAPSSH_mechanism.csv"))
+print(papssh_tab, n = Inf)
+
+# Distance from models that do or do not ferment sugars (original models, main condition)
+for (grp in list(list("PAPSSH models (sugars not fermented)", setdiff(PAPSSH_MODELS, EGC_MODELS)),
+                 list("other models (sugars fermented)", setdiff(NO_EGC, PAPSSH_MODELS)))) {
+  strains <- intersect(grp[[2]], ECOR_70)
+  if (length(strains) < 2) { message(grp[[1]], ": fewer than 2 models"); next }
+  D <- flux_distance(file.path(R2$sens_dir, MAIN_TAG, "flux_distribution_by_species"), strains, RXNS_514)
+  message(sprintf("%-38s n = %2d  R = %.3f  Mantel P = %.3f", grp[[1]], length(strains),
+                  sp_r(upper_vec(D), upper_vec(C_inter)), mantel_p(D, C_inter)))
+}
+```
+
+## R2-4 Essentiality-based distance, original vs PAPSSH-fixed (Comment 1, SI)
+```{r r2-essentiality, message=FALSE}
+read_essential <- function(dir, sp) {
+  read_csv(file.path(dir, paste0(sp, "__essential_only.csv")), show_col_types = FALSE) %>%
+    filter(as.logical(essential)) %>% mutate(Abb = unname(CARBON_ABB[carbon])) %>% filter(Abb %in% ABB_25)
+}
+essentiality_distance <- function(dir, strains) {          # as in section 1.4.1: Manhattan, median over models
+  mats <- lapply(strains, function(sp) {
+    e <- read_essential(dir, sp)
+    B <- table(factor(e$Abb, levels = ABB_25), e$reaction_id); B[B > 1] <- 1
+    as.matrix(dist(unclass(B), method = "manhattan"))
+  })
+  stack_apply(mats, median)
+}
+ess_ref <- file.path(R2$fba_dir, "essential_by_species")
+ess_fix <- file.path(R2$sens_dir, paste0("essential_by_species", FIX_SUFFIX))
+D_ess <- list("original (70)" = essentiality_distance(ess_ref, ECOR_70),
+              "original, without EGC" = essentiality_distance(ess_ref, NO_EGC),
+              "PAPSSH-fixed (70)" = essentiality_distance(ess_fix, ECOR_70),
+              "PAPSSH-fixed, without EGC" = essentiality_distance(ess_fix, NO_EGC))
+cl_ess <- k2_clusters(D_ess[[1]])
+ess_tab <- imap_dfr(D_ess, ~ tibble(models = .y,
+  rho_vs_original = sp_r(upper_vec(.x), upper_vec(D_ess[[1]])),
+  rho_vs_interstrain = sp_r(upper_vec(.x), upper_vec(C_inter)),
+  mantel_P = mantel_p(.x, C_inter), ARI_vs_original = ari(k2_clusters(.x), cl_ess)))
+
+# TODO
+# write_csv(ess_tab, file.path(R2$out_dir, "TableS10c_essentiality_distance.csv"))
+print(ess_tab)   # original (70): R should be about -0.61 (main text)
+
+ess_change <- map_dfr(intersect(PAPSSH_MODELS, ECOR_70), function(sp) {
+  a <- read_essential(ess_ref, sp) %>% distinct(Abb, reaction_id)
+  b <- read_essential(ess_fix, sp) %>% distinct(Abb, reaction_id)
+  bind_rows(anti_join(b, a, by = c("Abb", "reaction_id")) %>% mutate(change = "gained"),
+            anti_join(a, b, by = c("Abb", "reaction_id")) %>% mutate(change = "lost")) %>% mutate(species = sp)
+})
+if (nrow(ess_change) > 0) ess_change %>% group_by(change, reaction_id) %>%
+  summarise(n_models = n_distinct(species), .groups = "drop") %>% arrange(desc(n_models)) %>% print(n = 20)
+```
+
+## R2-5 Table S11: spread of predicted biomass (Comment 2-ii)
+```{r r2-tableS11, message=FALSE}
+gs_fix_main <- read_growth(file.path(R2$sens_dir, paste0(MAIN_TAG, FIX_SUFFIX), "flux_distribution_by_species"), NO_EGC)
+Z <- gs_fix_main %>% filter(Abb %in% ABB_25) %>% select(species, Abb, baseline_Z) %>%
+  pivot_wider(names_from = Abb, values_from = baseline_Z) %>% column_to_rownames("species") %>% as.matrix()
+tableS11 <- map_dfr(ABB_25, function(a) {
+  z <- Z[, a]; mu <- G[rownames(Z), a]
+  ct <- tryCatch(suppressWarnings(cor.test(z, mu, method = "spearman", exact = FALSE)),
+                 error = function(e) list(estimate = NA_real_, p.value = NA_real_))
+  tibble(Abb = a, n_models = sum(is.finite(z)), Z_median = median(z, na.rm = TRUE), Z_rCV = rcv(z),
+         n_distinct_Z = n_distinct(round(z, 4)), frac_at_mode = if (any(is.finite(z))) max(table(round(z, 4))) / sum(is.finite(z)) else NA_real_,
+         mu_median = median(mu, na.rm = TRUE), mu_rCV = rcv(mu), rho_Z_vs_mu = unname(ct$estimate), P = ct$p.value)
+}) %>% mutate(P_BH = p.adjust(P, "BH")) %>% arrange(Z_rCV)
+
+# TODO
+# write_csv(tableS11, file.path(R2$out_dir, "TableS11_predicted_biomass_spread.csv"))
+print(tableS11, n = Inf)
+message(sprintf("median robust CV: predicted %.3f vs measured %.3f; BH P < 0.05: %s",
+                median(tableS11$Z_rCV), median(tableS11$mu_rCV),
+                paste(tableS11$Abb[tableS11$P_BH < 0.05], collapse = ", ")))
+```
+
+## R2-6 Table S12: growth / no growth, 72 strains x 32 carbon sources (Comment 2-iii)
+```{r r2-tableS12, message=FALSE}
+main_dir <- file.path(R2$sens_dir, MAIN_TAG, "flux_distribution_by_species")
+pred <- read_growth(main_dir, ECOR_72) %>% transmute(species, Abb, pred = as.integer(!is.na(baseline_Z)))
+obs <- gr_all %>% transmute(species = strain, Abb, obs = as.integer(growth_category != "No growth"))
+gng <- inner_join(pred, obs, by = c("species", "Abb"), relationship = "one-to-one") %>%
+  mutate(subset = case_when(species %in% c("ECOR29", "ECOR52") ~ "excluded strains",
+                            Abb %in% EXCLUDED_ABB ~ "excluded carbon sources",
+                            TRUE ~ "analysed 70 x 25"))
+message("models found: ", n_distinct(gng$species), " of 72")
+gng_metrics <- function(d) {
+  tp <- sum(d$obs == 1 & d$pred == 1); tn <- sum(d$obs == 0 & d$pred == 0)
+  fp <- sum(d$obs == 0 & d$pred == 1); fn <- sum(d$obs == 1 & d$pred == 0)
+  den <- sqrt(as.numeric(tp + fp) * (tp + fn) * (tn + fp) * (tn + fn))
+  sens <- tp / (tp + fn); spec <- if (tn + fp > 0) tn / (tn + fp) else NA
+  tibble(n = nrow(d), TP = tp, TN = tn, FP = fp, FN = fn, accuracy = (tp + tn) / nrow(d),
+         sensitivity = sens, specificity = spec, balanced_accuracy = mean(c(sens, spec), na.rm = TRUE),
+         MCC = if (den > 0) (tp * tn - fp * fn) / den else NA)
+}
+tableS12 <- bind_rows(gng_metrics(gng) %>% mutate(subset = "all (72 x 32)"),
+                      gng %>% group_by(subset) %>% group_modify(~ gng_metrics(.x)) %>% ungroup())
+by_carbon <- gng %>% group_by(Abb) %>%
+  summarise(n_strains = n(), observed_growth = sum(obs), predicted_growth = sum(pred),
+            FP = sum(obs == 0 & pred == 1), FN = sum(obs == 1 & pred == 0), .groups = "drop") %>%
+  mutate(obs_variable = observed_growth > 0 & observed_growth < n_strains,
+         pred_variable = predicted_growth > 0 & predicted_growth < n_strains) %>% arrange(desc(FP))
+
+# TODO
+# write_csv(tableS12, file.path(R2$out_dir, "TableS12_growth_nogrowth.csv"))
+# write_csv(by_carbon, file.path(R2$out_dir, "TableS12b_growth_calls_by_carbon.csv"))
+print(tableS12); print(by_carbon, n = Inf)
+message(sprintf("observed growth varies among strains for %d carbon sources; predicted growth for %d (%s)",
+                sum(by_carbon$obs_variable), sum(by_carbon$pred_variable),
+                paste(by_carbon$Abb[by_carbon$pred_variable], collapse = ", ")))
+
+# strain specificity: does model i agree with strain i better than other models do?
+P <- gng %>% select(species, Abb, pred) %>% pivot_wider(names_from = Abb, values_from = pred) %>% column_to_rownames("species") %>% as.matrix()
+O <- gng %>% select(species, Abb, obs) %>% pivot_wider(names_from = Abb, values_from = obs) %>% column_to_rownames("species") %>% as.matrix()
+O <- O[rownames(P), colnames(P)]
+inf_c <- colnames(P)[apply(P, 2, function(x) length(unique(x)) > 1) | apply(O, 2, function(x) length(unique(x)) > 1)]
+agree <- sapply(rownames(O), function(s) 1 - rowMeans(abs(sweep(P[, inf_c, drop = FALSE], 2, O[s, inf_c]))))  # [model, strain]
+self_a <- mean(diag(agree)); cross_a <- mean(agree[row(agree) != col(agree)])
+perm <- replicate(R2$n_perm, mean(agree[cbind(sample(nrow(agree)), seq_len(ncol(agree)))]))
+spec_test <- tibble(n_informative_carbons = length(inf_c), self_agreement = self_a, cross_agreement = cross_a,
+                    P_perm = (sum(perm >= self_a) + 1) / (R2$n_perm + 1))
+
+# TODO
+# write_csv(spec_test, file.path(R2$out_dir, "TableS12c_strain_specificity.csv"))
+print(spec_test)
+
+# growth calls are unchanged by the PAPSSH fix
+pred_fix <- read_growth(file.path(R2$sens_dir, paste0(MAIN_TAG, FIX_SUFFIX), "flux_distribution_by_species"), ECOR_72) %>%
+  transmute(species, Abb, pred_fix = as.integer(!is.na(baseline_Z)))
+chg <- inner_join(pred, pred_fix, by = c("species", "Abb"), relationship = "one-to-one") %>% filter(pred != pred_fix)
+message("growth calls changed by the PAPSSH fix: ", nrow(chg))
+```
+
+```{r}
+n_compared <- nrow(inner_join(pred, pred_fix, by = c("species", "Abb")))
+cat("compared:", n_compared, " changed:", nrow(chg), "\n")
+cat("models found:", n_distinct(gng$species), "of 72\n")
+```
+
+
+## R2-7 Gene support of the false positives, and lysine (Comment 2-iii)
+```{r r2-false-positives, message=FALSE}
+gpr_of <- function(sp) {
+  read_csv(file.path(R2$fba_dir, "model_exports", paste0(sp, "__reactions.csv")), show_col_types = FALSE) %>%
+    transmute(reaction_id, has_gene = !is.na(gene_reaction_rule) & gene_reaction_rule != "", equation = reaction_equation_ids)
+}
+carbon_specific <- function(sp, abb, ref = "Glc") {
+  e <- read_essential_all(sp)
+  setdiff(e$reaction_id[e$Abb == abb], e$reaction_id[e$Abb == ref])
+}
+read_essential_all <- function(sp) {
+  read_csv(file.path(ess_ref, paste0(sp, "__essential_only.csv")), show_col_types = FALSE) %>%
+    filter(as.logical(essential)) %>% mutate(Abb = unname(CARBON_ABB[carbon]))
+}
+FP_CARBONS <- c("Arg", "Lys", "Thr", "Cit", "Ser", "Glu", "Rmn", "Melib", "Pro", "Xyl", "Gly")
+cse <- map_dfr(ECOR_70, function(sp) {
+  g <- gpr_of(sp)
+  map_dfr(FP_CARBONS, function(a) {
+    r <- setdiff(carbon_specific(sp, a), grep("^EX_", carbon_specific(sp, a), value = TRUE))
+    if (length(r) == 0) return(NULL)
+    tibble(species = sp, Abb = a, reaction_id = r) %>% left_join(g, by = "reaction_id")
+  })
+})
+cse_sum <- cse %>% group_by(Abb, reaction_id) %>%
+  summarise(n_models = n_distinct(species), frac_with_gene = mean(has_gene, na.rm = TRUE),
+            equation = first(equation), .groups = "drop") %>% filter(n_models >= 35) %>% arrange(Abb, frac_with_gene)
+
+# TODO
+# write_csv(cse_sum, file.path(R2$out_dir, "carbon_specific_essentials_FP_carbons.csv"))
+print(cse_sum %>% group_by(Abb) %>% summarise(min_frac_with_gene = min(frac_with_gene)))
+print(cse_sum %>% filter(frac_with_gene < 0.9))
+
+# growers vs non-growers (strain-variable carbon sources)
+obs70 <- obs %>% filter(species %in% ECOR_70)
+cmp_gn <- cse %>% inner_join(obs70, by = c("species", "Abb")) %>%
+  filter(Abb %in% c("Ser", "Glu", "Rmn", "Melib", "Pro", "Xyl", "Gly")) %>%
+  group_by(Abb, reaction_id) %>% filter(n_distinct(species) >= 35) %>%
+  summarise(n_growers = sum(obs == 1), n_nongrowers = sum(obs == 0),
+            gene_frac_growers = mean(has_gene[obs == 1]), gene_frac_nongrowers = mean(has_gene[obs == 0]),
+            .groups = "drop")
+
+# TODO
+# write_csv(cmp_gn, file.path(R2$out_dir, "growers_vs_nongrowers_gene_support.csv"))
+print(cmp_gn, n = Inf)
+
+# lysine: gene-less GCDH and DAPAT
+lys <- read_csv(file.path(R2$sens_dir, "lysine_GCDH_DAPAT_knockout.csv"), show_col_types = FALSE)
+print(table(before = lys$grows_before, after = lys$grows_after))
+```
+
+```{r}
+## Discussion: expected number of MA mutations in module-discriminating genes
+F_iml <- read_flux(file.path(R2$fba_dir, "flux_distribution_by_species"), "iML1515")
+F_iml <- F_iml[RXNS_514, ABB_25]; F_iml[is.na(F_iml)] <- 0
+U <- sweep(F_iml, 2, sqrt(colSums(F_iml^2)), "/")          # unit vectors; 1 - cos = ||u - v||^2 / 2
+
+m1 <- names(cl_MAIN)[cl_MAIN == cl_MAIN[["Glc"]]]          # module containing glucose
+m2 <- setdiff(names(cl_MAIN), m1)
+contrib <- rowMeans(sapply(m1, function(a) rowMeans((U[, a] - U[, m2, drop = FALSE])^2))) / 2
+contrib <- sort(contrib, decreasing = TRUE)
+cumfrac <- cumsum(contrib) / sum(contrib)
+
+gpr <- read_csv(file.path(getwd(), "FBA", "output_rev10","model_exports", "iML1515__reactions.csv"),  # adjust path
+                show_col_types = FALSE)
+genes_of <- function(rxns) {
+  rules <- gpr$gene_reaction_rule[match(rxns, gpr$reaction_id)]
+  unique(unlist(regmatches(rules, gregexpr("b[0-9]{4}", rules))))
+}
+
+G_TOTAL <- 4300   # protein-coding genes in MG1655 (replace with the exact count from NC_000913.3)
+M       <- 28     # expected substitutions per lineage
+L       <- NA     # [[number of MA lineages]]
+
+disc_tab <- map_dfr(c(0.5, 0.8, 0.9), function(q) {
+  rx <- names(contrib)[seq_len(which(cumfrac >= q)[1])]
+  N  <- length(genes_of(rx)); f <- N / G_TOTAL
+  tibble(share_of_distance = q, n_reactions = length(rx), n_geneless = sum(lengths(lapply(rx, genes_of)) == 0),
+         N_genes = N, frac_genome = f, expected_hits_per_lineage = M * f,
+         P_hit_per_lineage = 1 - exp(-M * f), expected_lineages_hit = L * (1 - exp(-M * f)))
+})
+disc_tab
+head(tibble(reaction = names(contrib), contribution = contrib, cumulative = cumfrac), 30)
+```
+
+```{r}
+## R2 Minor 1: does NGAM explain the poor iML1515 self-prediction?
+library(readxl)
+ST_XLSX <- file.path(getwd(),"SupplementaryTable", "04_SupplementaryTables_ECORMA.xlsx")   # adjust path
+
+# MA founders (round 0): mean over the three founders of each founder's mean μmax
+s4 <- read_excel(ST_XLSX, sheet = "Table S4", skip = 1)
+founder_mu <- s4 %>%
+  filter(profiles == "MA", `round in MA` == 0) %>%
+  distinct(`founder in MA`, carbon, μmax) %>%                 # founders are repeated across lineages at round 0
+  group_by(`founder in MA`, carbon) %>% summarise(mu = mean(μmax, na.rm = TRUE), .groups = "drop") %>%
+  group_by(Abb = carbon) %>% summarise(mu_founder = mean(mu, na.rm = TRUE), n_founders = n(), .groups = "drop")
+
+iml_ngam <- read_csv(file.path(R2$sens_dir, "iML1515_NGAM_growth.csv"), show_col_types = FALSE) %>%
+  mutate(Abb = unname(CARBON_ABB[carbon]))
+
+cmp <- iml_ngam %>% inner_join(founder_mu, by = "Abb") %>% filter(Abb %in% ABB_25)
+ngam_tab <- cmp %>% group_by(NGAM) %>%
+  summarise(n_carbon = n(),
+            spearman_R = cor(Z, mu_founder, method = "spearman"),
+            P = cor.test(Z, mu_founder, method = "spearman", exact = FALSE)$p.value,
+            .groups = "drop")
+print(ngam_tab)
+
+# side by side, to see which carbon sources change rank
+cmp %>% select(Abb, NGAM, Z, mu_founder) %>%
+  pivot_wider(names_from = NGAM, values_from = Z, names_prefix = "Z_NGAM_") %>%
+  arrange(desc(mu_founder)) %>% print(n = Inf)
+
+# TODO
+# write_csv(ngam_tab, file.path(R2$out_dir, "iML1515_NGAM_selfprediction.csv"))
+```
+
+
+
